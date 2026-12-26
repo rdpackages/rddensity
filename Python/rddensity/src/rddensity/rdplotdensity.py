@@ -116,7 +116,7 @@ def rdplotdensity(rdd, X, plotRange=None, plotN=[10], plotGrid=['es', 'qs'],
 
     if len(plotGrid) == 0:
         plotGrid = 'es'
-    else:
+    elif not isinstance(plotGrid, str):
         plotGrid = plotGrid[0]
 
     if plotGrid not in ['es', 'qs']:
@@ -126,21 +126,24 @@ def rdplotdensity(rdd, X, plotRange=None, plotN=[10], plotGrid=['es', 'qs'],
     if hist == True and histBreaks is None:
         Xl = X[(X[X.columns[0]]>= plotRange[0]) & (X[X.columns[0]]<c)]
         Xr = X[(X[X.columns[0]]<= plotRange[1]) & (X[X.columns[0]]>=c)]
-        histData = X[(X[X.columns[0]]>= plotRange[0]) & (X[X.columns[0]]<= plotRange[1])]
         temp_hist_n_l = len(Xl)
         temp_hist_n_l = math.ceil(min(np.sqrt(temp_hist_n_l), 10*math.log(temp_hist_n_l)/math.log(10)))
         temp_hist_n_r =  len(Xr)
         temp_hist_n_r = math.ceil(min(np.sqrt(temp_hist_n_r), 10*math.log(temp_hist_n_r)/math.log(10)))
-        histBreaks_l = np.linspace(plotRange[0], c, temp_hist_n_l+1)
-        histBreaks_r = np.linspace(c, plotRange[1], temp_hist_n_r+1)[1:(temp_hist_n_r+1)]
-        histScale = X[(X[X.columns[0]]>= plotRange[0]) & (X[X.columns[0]]<= plotRange[1])].mean()
+        histBreaks = np.concatenate((np.linspace(plotRange[0], c, temp_hist_n_l+1), np.linspace(c, plotRange[1], temp_hist_n_r+1)[1:]))
+        # Bins include their right end. The shift puts observations at the cutoff into the first bin on the right.
+        histBreaks[:-1] -= (plotRange[1]-plotRange[0])/1e8
 
-        temp_plot += pn.geom_histogram(data=histData, mapping=pn.aes(x=histData.columns[0], y=pn.mapping.after_stat('density')), bins=temp_hist_n_l+temp_hist_n_r, alpha=histfillshade)
-#        temp_plot += pn.geom_histogram(data=Xr, mapping=pn.aes(x=Xr.columns[0], y=pn.mapping.after_stat('density'), fill=1, alpha=histfillshade/2), bins=temp_hist_n_r)
+    if hist == True:
+        # A fixed name, because aes() reads the name 0 of an unnamed column as the constant 0.
+        histData = X.set_axis(['x'], axis=1)
+        histData = histData[(histData['x']>= min(histBreaks)) & (histData['x']<= max(histBreaks))]
+        # The share of these observations puts the histogram on the scale of the density estimates.
+        histScale = len(histData)/len(X)
+        temp_plot += pn.geom_histogram(data=histData, mapping=pn.aes(x='x', y=pn.mapping.after_stat(f'density*{histScale}')), breaks=histBreaks, alpha=histfillshade)
 
-
-    scalel = (sum(X[X.columns[0]]<c)-1)/(len(X)-1)
-    scaler = (sum(X[X.columns[0]]>=c)-1)/(len(X)-1)
+    scalel = sum(X[X.columns[0]]<c)/(len(X)-1)
+    scaler = sum(X[X.columns[0]]>=c)/(len(X)-1)
 
     if plotGrid == 'es':
         gridl = np.linspace(plotRange[0], c, plotN[0]+1)
@@ -229,7 +232,7 @@ def rdplotdensity(rdd, X, plotRange=None, plotN=[10], plotGrid=['es', 'qs'],
         temp_plot = temp_plot + pn.geom_ribbon(data=data_l, mapping=pn.aes(x='grid', ymin='CI_l', ymax='CI_r'), alpha=CIshade)
         temp_plot = temp_plot + pn.geom_ribbon(data=data_r, mapping=pn.aes(x='grid', ymin='CI_l', ymax='CI_r'), alpha=CIshade)
 
-    if CItype in ['lines', 'all']:
+    if CItype in ['line', 'lines', 'all']:
         temp_plot = temp_plot + pn.geom_line(data=data_l, mapping=pn.aes(x='grid', y='CI_l')) + pn.geom_line(data=data_l, mapping=pn.aes(x='grid', y='CI_r'))
         temp_plot = temp_plot + pn.geom_line(data=data_r, mapping=pn.aes(x='grid', y='CI_l')) + pn.geom_line(data=data_r, mapping=pn.aes(x='grid', y='CI_r'))
 
@@ -254,6 +257,6 @@ def rdplotdensity(rdd, X, plotRange=None, plotN=[10], plotGrid=['es', 'qs'],
     if title is None:
         title = ''
 
-    temp_plot = temp_plot + pn.xlab(xlabel) + pn.ylab(ylabel)
+    temp_plot = temp_plot + pn.xlab(xlabel) + pn.ylab(ylabel) + pn.ggtitle(title)
 
     return(temp_plot)
