@@ -263,9 +263,9 @@ def rddensity(X, c=0, p=2, q=0,
 
     #binomial testing
     if bino_flag==True:
-        XSort = np.sort(np.abs(X))
-        XL = np.abs(X[X<0])
-        XR = X[X>=0]
+        # distances from the cutoff, in ascending order
+        XL = np.sort(np.abs(X[X<0]))
+        XR = np.sort(X[X>=0])
 
 
         if isinstance(binoNW, (int, float)):
@@ -297,8 +297,8 @@ def rddensity(X, c=0, p=2, q=0,
                 if binoN <= 0 :
                     raise Exception("Option binoN incorrectly specified.")
                 binoN = math.ceil(binoN)
-                binomTempLW[0] = XSort[min(binoN, n)-1]
-                binomTempRW[0] = XSort[min(binoN, n)-1]
+                binomTempLW[0] = max(XL[min(binoN, nl)-1], XR[min(binoN, nr)-1])
+                binomTempRW[0] = max(XL[min(binoN, nl)-1], XR[min(binoN, nr)-1])
             else:
                 raise Exception("Option binoN incorrectly specified.")
         elif isinstance(binoW, (int, float)):
@@ -322,8 +322,8 @@ def rddensity(X, c=0, p=2, q=0,
             if binoWStep is None:
                 if binoNStep is None:
                     if (binomTempLW[0] >= hl or binomTempRW[0] >= hr):
-                        binomTempLW[:] = binomTempLW[0]
-                        binomTempRW[:] = binomTempRW[0]
+                        binomTempLW = binomTempLW[:1]
+                        binomTempRW = binomTempRW[:1]
                         binoNW = 1
                     else:
                         if binomTempLW[0]*binoNW > hl:
@@ -342,9 +342,9 @@ def rddensity(X, c=0, p=2, q=0,
                         raise Exception("Option binoNStep incorrectly specified.")
                     for jj in range(1, binoNW):
                         binomTempLW[jj] = binomTempLW[jj-1] + max(XL[min(np.sum(XL<=binomTempLW[jj-1]) + binoNStep, nl)-1] - binomTempLW[jj-1],
-                                                                  XR[min(np.sum(XL<=binomTempRW[jj-1]) + binoNStep, nr)-1] - binomTempRW[jj-1])
+                                                                  XR[min(np.sum(XR<=binomTempRW[jj-1]) + binoNStep, nr)-1] - binomTempRW[jj-1])
                         binomTempRW[jj] = binomTempRW[jj-1] + max(XL[min(np.sum(XL<=binomTempLW[jj-1]) + binoNStep, nl)-1] - binomTempLW[jj-1],
-                                                                  XR[min(np.sum(XL<=binomTempRW[jj-1]) + binoNStep, nr)-1] - binomTempRW[jj-1])
+                                                                  XR[min(np.sum(XR<=binomTempRW[jj-1]) + binoNStep, nr)-1] - binomTempRW[jj-1])
                 else:
                     raise Exception("Option binoNStep incorrectly specified.")
             elif len(np.asarray(binoWStep).reshape(-1)) == 1:
@@ -362,16 +362,14 @@ def rddensity(X, c=0, p=2, q=0,
             else:
                 raise Exception("Option binoWStep incorrectly specified.")
 
-            binomTempLN = np.full(binoNW, np.nan)
-            binomTempRN = np.full(binoNW, np.nan)
-            binomTempPVal = np.full(binoNW, np.nan)
-            for jj in range(binoNW):
-                binomTempLN[jj] = np.sum(XL <= binomTempLW[jj])
-                binomTempRN[jj] = np.sum(XR <= binomTempRW[jj])
-                binomTempPVal[jj] = binomtest(k=int(binomTempLN[jj]), n =int(binomTempLN[jj]+binomTempRN[jj]), p = binoP[0]).pvalue
+        binomTempLN = np.full(binoNW, np.nan)
+        binomTempRN = np.full(binoNW, np.nan)
+        binomTempPVal = np.full(binoNW, np.nan)
+        for jj in range(binoNW):
+            binomTempLN[jj] = np.sum(XL <= binomTempLW[jj])
+            binomTempRN[jj] = np.sum(XR <= binomTempRW[jj])
+            binomTempPVal[jj] = binomtest(k=int(binomTempLN[jj]), n =int(binomTempLN[jj]+binomTempRN[jj]), p = binoP[0]).pvalue
 
-        else:
-            binomTempLN = binomTempRN = binomTempLW = binomTempRW = binomTempPVal = np.nan
     else:
         binomTempLN = binomTempRN = binomTempLW = binomTempRW = binomTempPVal = np.nan
 
