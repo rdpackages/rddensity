@@ -193,7 +193,7 @@ def rddensity(X, c=0, p=2, q=0,
     massPoints_flag = nUnique != n and massPoints
 
     # bandwidth selection
-    if (int(hl)>0 & int(hr>0)):
+    if hl > 0 and hr > 0:
         bwselectl = "manual"
     else:
         bwselectl = "estimated"
@@ -545,21 +545,25 @@ class CJMrddensity:
             print('P-values of binomial tests (H0: p = ', self.binoP, ').')
             print('')
 
-            if np.array_equal(self.bino['leftWindow'], self.bino['rightWindow']) == True:
-                print('Window Length/2'.ljust(fw), '< c'. rjust(fw), '>= c'.rjust(fw+2), 'P>|T|'.rjust(fw+5))
+            same_window = np.array_equal(self.bino['leftWindow'], self.bino['rightWindow'])
+            header = 'Window Length/2' if same_window else 'Window Length'
+            print(header.ljust(fw), '< c'. rjust(fw), '>= c'.rjust(fw+2), 'P>|T|'.rjust(fw+5))
 
-                for jj in range(len(self.bino['leftWindow'])):
-                    print_flag = False
-                    if jj ==0:
+            for jj in range(len(self.bino['leftWindow'])):
+                print_flag = False
+                if jj ==0:
+                    print_flag = True
+                else:
+                    if self.bino['leftWindow'][jj] != self.bino['leftWindow'][jj-1] or self.bino['rightWindow'][jj] != self.bino['rightWindow'][jj-1]:
                         print_flag = True
-                    else:
-                        if self.bino['leftWindow'][jj] != self.bino['leftWindow'][jj-1] or self.bino['rightWindow'][jj] != self.bino['rightWindow'][jj-1]:
-                            print_flag = True
-                    if print_flag==True:
-                        print()
-                        print(str(round(self.bino['leftWindow'][jj], n_dec)).ljust(fw),
-                              str(self.bino['leftN'][jj]).rjust(fw), ' ', str(self.bino['rightN'][jj]).rjust(fw), '   ',
-                              str(round(self.bino['pval'][jj], n_dec)).rjust(fw))
+                if print_flag==True:
+                    window = str(round(self.bino['leftWindow'][jj], n_dec))
+                    if not same_window:
+                        window += ' + ' + str(round(self.bino['rightWindow'][jj], n_dec))
+                    print()
+                    print(window.ljust(fw),
+                          str(self.bino['leftN'][jj]).rjust(fw), ' ', str(self.bino['rightN'][jj]).rjust(fw), '   ',
+                          str(round(self.bino['pval'][jj], n_dec)).rjust(fw))
 
 
         return('')
