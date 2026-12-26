@@ -2,6 +2,18 @@
 
 Notable project changes are listed from newest to oldest.
 
+## 2026-12-26 - Python 3.0.1
+
+- Corrected the default binomial test windows in `rddensity()`. The first window
+  now uses the nearest observations on each side of the cutoff. This can change
+  reported counts and p-values. The `binoN`, `binoNStep`, and `binoNW=1` options
+  now agree with the R implementation (#35).
+- Fixed histogram bins and scaling in `rdplotdensity()`, aligned density
+  estimates at the cutoff, and restored the `histBreaks`, `plotGrid`, `CItype`,
+  and `title` options (#36).
+- Correctly identify manual bandwidths below one and show both window lengths
+  in the binomial test table when they differ (#37).
+
 ## 2026-05-27 - Stata Mata Library
 
 - Packaged the Stata Mata helpers into `stata/lrddensity.mlib` for distribution instead of shipping separate `.mo` files, with a runtime library-index guard for fresh installs.
