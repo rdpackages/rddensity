@@ -3,4 +3,4 @@ pandas>=3.1.2
 scipy>=1.18.1
 sympy>=1.14.0
 plotnine>=0.15.9
-lpdensity>=3.0.0
+lpdensity>=3.0.1
